@@ -69,10 +69,19 @@ export const UNITS_1_TO_5: Unit[] = [
           {
             id: 'u1-l1-q3',
             type: 'code-order',
-            prompt: 'Susun perintah untuk membuat proyek Laravel baru dan menyalakan server lokal:',
-            tokens: ['composer', 'create-project', 'laravel/laravel', 'skripsi-app', '&&', 'php artisan serve'],
-            distractorTokens: ['npm run build', 'artisan init'],
-            explanation: 'composer create-project laravel/laravel nama-app membuat proyek baru, lalu php artisan serve menjalankan dev server.',
+            prompt: 'Susun perintah untuk membuat proyek Laravel baru bernama skripsi-app:',
+            tokens: ['composer', 'create-project', 'laravel/laravel', 'skripsi-app'],
+            distractorTokens: ['npm init', 'artisan new'],
+            explanation: 'composer create-project laravel/laravel nama-app membuat folder proyek Laravel baru beserta seluruh dependensinya.',
+            docsRef: 'Getting Started → Installation',
+          },
+          {
+            id: 'u1-l1-q3b',
+            type: 'code-order',
+            prompt: 'Susun perintah untuk menyalakan server lokal (development) Laravel:',
+            tokens: ['php', 'artisan', 'serve'],
+            distractorTokens: ['npm', 'start', 'composer'],
+            explanation: 'php artisan serve menjalankan server pengembangan lokal di http://127.0.0.1:8000.',
             docsRef: 'Getting Started → Installation',
           },
           {
