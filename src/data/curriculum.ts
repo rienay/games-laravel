@@ -2,6 +2,7 @@ import { UNITS_1_TO_5 } from './units1to5';
 import { UNITS_6_TO_10 } from './units6to10';
 import { CODING_PROJECTS } from './projects';
 import { EXTRA_LESSONS_BY_UNIT, EXTRA_QUESTIONS_BY_LESSON } from './extraLessons';
+import { EXTRA_LESSONS_2 } from './extraLessons2';
 import type { CodingProject, Unit } from '../types/game';
 
 const BASE_UNITS: Unit[] = [...UNITS_1_TO_5, ...UNITS_6_TO_10];
@@ -16,6 +17,7 @@ export const ALL_UNITS: Unit[] = BASE_UNITS.map((unit) => {
       ],
     })),
     ...(EXTRA_LESSONS_BY_UNIT[unit.id] || []),
+    ...(EXTRA_LESSONS_2[unit.id] || []),
   ];
 
   return {
