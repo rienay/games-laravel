@@ -94,6 +94,14 @@ const UNIT_ICONS: Record<string, typeof Compass> = {
   GraduationCap,
 };
 
+const MASCOT_TIPS = [
+  'Ketuk aku lagi! Tip TA: Selalu pakai with() untuk cegah N+1 query Eloquent.',
+  'Gunakan DB::transaction() untuk proses checkout/transfer agar data tetap konsisten!',
+  'Jangan pakai env() di Controller — selalu bungkus lewat config()!',
+  'Pastikan form POST di Blade selalu punya @csrf agar tidak kena error 419.',
+  'Siap sidang? Coba Mode Maraton 30 Soal di bawah untuk uji hafalan Laravel 13!',
+];
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -108,6 +116,17 @@ export default function App() {
   const [activeProject, setActiveProject] = useState<CodingProject | null>(null);
   const [projectFilter, setProjectFilter] = useState<string>('Semua');
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [tipIdx, setTipIdx] = useState(0);
+  const [mascotHappy, setMascotHappy] = useState(false);
+
+  const nextLessonId = useMemo(() => {
+    for (const u of ALL_UNITS) {
+      for (const l of u.lessons) {
+        if (!progress.completedLessons.includes(l.id)) return l.id;
+      }
+    }
+    return null;
+  }, [progress.completedLessons]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
@@ -208,10 +227,21 @@ export default function App() {
               <Zap className="w-4 h-4 fill-amber-500" />
               <span>{progress.xp}</span>
             </div>
-            <div className="flex items-center gap-1 text-rose-500" title="Nyawa">
+            <button
+              onClick={() => {
+                if (progress.hearts < progress.maxHearts) {
+                  sound.playCorrect(1);
+                  setProgress((p) => ({ ...p, hearts: p.maxHearts }));
+                } else {
+                  sound.playTap();
+                }
+              }}
+              className="flex items-center gap-1 text-rose-500 px-2 py-1 rounded-xl hover:bg-rose-500/10 transition"
+              title={progress.hearts < progress.maxHearts ? 'Ketuk untuk isi ulang nyawa!' : 'Nyawa Penuh'}
+            >
               <Heart className="w-4 h-4 fill-rose-500" />
               <span>{progress.hearts}</span>
-            </div>
+            </button>
 
             {installPrompt && (
               <button
@@ -249,31 +279,84 @@ export default function App() {
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 pt-4 pb-28">
         {tab === 'learn' && (
           <div className="space-y-8">
-            {/* Hero / Daily Goal Banner */}
-            <div className="rounded-3xl border border-(--border-card) bg-(--bg-card) p-4 flex items-center gap-4 shadow-xs">
-              <Mascot mood="idle" size={64} />
-              <div className="flex-1 min-w-0 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h1 className="font-black text-sm sm:text-base truncate">
-                    Misi Laravel 13 — Persiapan TA
-                  </h1>
-                  <span className="text-xs font-extrabold text-emerald-500 shrink-0">
-                    {masteryPct}% Selesai
-                  </span>
-                </div>
-                <div className="h-3 rounded-full bg-(--bg-subtle) border border-(--border-card) overflow-hidden p-0.5">
-                  <motion.div
-                    className="h-full rounded-full bg-(--duo-green)"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, Math.round((progress.dailyXp / progress.dailyGoal) * 100))}%` }}
-                    transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-                  />
-                </div>
-                <div className="text-[11px] font-bold text-(--text-muted) flex justify-between">
-                  <span>Target Harian: {progress.dailyXp}/{progress.dailyGoal} XP</span>
-                  <span>{ALL_UNITS.length} Unit • {totalLessons} Level • {THOUSAND_QUESTION_POOL.length}+ Soal</span>
+            {/* Hero / Daily Goal Banner with Interactive Mascot */}
+            <div className="rounded-3xl border border-(--border-card) bg-(--bg-card) p-4 space-y-3 shadow-xs">
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playCorrect(2);
+                    setTipIdx((i) => (i + 1) % MASCOT_TIPS.length);
+                    setMascotHappy(true);
+                    setTimeout(() => setMascotHappy(false), 600);
+                  }}
+                  className="shrink-0 cursor-pointer active:scale-95 transition-transform"
+                  aria-label="Ketuk maskot Lary"
+                >
+                  <Mascot mood={mascotHappy ? 'happy' : 'idle'} size={66} />
+                </button>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h1 className="font-black text-sm sm:text-base truncate">
+                      Misi Laravel 13 — Persiapan TA
+                    </h1>
+                    <span className="text-xs font-extrabold text-emerald-500 shrink-0">
+                      {masteryPct}% Selesai
+                    </span>
+                  </div>
+                  <div className="h-3 rounded-full bg-(--bg-subtle) border border-(--border-card) overflow-hidden p-0.5">
+                    <motion.div
+                      className="h-full rounded-full bg-(--duo-green)"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, Math.round((progress.dailyXp / progress.dailyGoal) * 100))}%` }}
+                      transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+                    />
+                  </div>
+                  <div className="text-[11px] font-bold text-(--text-muted) flex justify-between">
+                    <span>Target Harian: {progress.dailyXp}/{progress.dailyGoal} XP</span>
+                    <span>{ALL_UNITS.length} Unit • {totalLessons} Level • {THOUSAND_QUESTION_POOL.length}+ Soal</span>
+                  </div>
                 </div>
               </div>
+
+              {/* Interactive Speech Bubble Tip */}
+              <motion.div
+                key={tipIdx}
+                initial={{ opacity: 0, transform: 'translateY(4px)' }}
+                animate={{ opacity: 1, transform: 'translateY(0px)' }}
+                transition={{ duration: 0.2 }}
+                className="rounded-2xl bg-(--bg-subtle) border border-(--border-card) px-3.5 py-2 text-xs font-semibold text-(--text-main)"
+              >
+                🦉 <span className="font-extrabold text-(--laravel-red)">Lary:</span> {MASCOT_TIPS[tipIdx]}
+              </motion.div>
+            </div>
+
+            {/* Quick Unit Navigator Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 code-scroll">
+              {ALL_UNITS.map((u) => {
+                const doneCount = u.lessons.filter((l) => progress.completedLessons.includes(l.id)).length;
+                const allDone = doneCount === u.lessons.length;
+                return (
+                  <button
+                    key={u.id}
+                    onClick={() => {
+                      sound.playTap();
+                      document.getElementById(u.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className={`btn-3d px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 flex items-center gap-1 ${
+                      allDone
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-(--bg-card) border-(--border-card) text-(--text-main)'
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: u.color }}
+                    />
+                    U{u.number}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Bank 1000+ Soal Marathon Card */}
@@ -310,7 +393,7 @@ export default function App() {
               const projectDone = unitProject && progress.completedProjects.includes(unitProject.id);
 
               return (
-                <section key={unit.id} className="space-y-6">
+                <section id={unit.id} key={unit.id} className="space-y-6 scroll-mt-16">
                   {/* Unit Header Banner */}
                   <div
                     className="rounded-3xl p-4 text-white flex items-center justify-between gap-3 shadow-md"
@@ -339,17 +422,29 @@ export default function App() {
                   </div>
 
                   {/* Winding Path Nodes */}
-                  <div className="flex flex-col items-center gap-6 py-2">
+                  <div className="flex flex-col items-center gap-6 py-2 relative">
+                    <div className="absolute top-6 bottom-12 left-1/2 -translate-x-1/2 w-1 border-l-4 border-dashed border-(--border-card) pointer-events-none" />
                     {unit.lessons.map((lesson, idx) => {
                       const done = progress.completedLessons.includes(lesson.id);
+                      const isCurrent = lesson.id === nextLessonId;
                       const offset = idx % 2 === 0 ? -36 : 36;
 
                       return (
                         <div
                           key={lesson.id}
                           style={{ transform: `translateX(${offset}px)` }}
-                          className="flex flex-col items-center gap-1.5"
+                          className="flex flex-col items-center gap-1.5 relative z-10"
                         >
+                          {isCurrent && (
+                            <motion.div
+                              animate={{ transform: ['translateY(0px)', 'translateY(-5px)', 'translateY(0px)'] }}
+                              transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                              className="px-3 py-1 rounded-xl bg-(--bg-card) border-2 border-(--border-card) text-xs font-black tracking-wide shadow-md mb-1"
+                              style={{ color: unit.color }}
+                            >
+                              MULAI!
+                            </motion.div>
+                          )}
                           <button
                             onClick={() => {
                               sound.playTap();

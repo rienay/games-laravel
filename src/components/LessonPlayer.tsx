@@ -383,9 +383,17 @@ export function LessonPlayer({
                   const showWrong = checkedState === 'wrong' && isSelected && i !== q.correctIndex;
 
                   return (
-                    <button
+                    <motion.button
                       key={i}
                       disabled={checkedState !== 'idle'}
+                      animate={
+                        showCorrect
+                          ? { transform: ['scale(1)', 'scale(1.03)', 'scale(1)'] }
+                          : showWrong
+                          ? { transform: ['translateX(0px)', 'translateX(-6px)', 'translateX(6px)', 'translateX(-4px)', 'translateX(0px)'] }
+                          : {}
+                      }
+                      transition={{ duration: 0.3 }}
                       onClick={() => {
                         setSelectedOption(i);
                         evaluateAnswer(i, undefined);
@@ -404,7 +412,7 @@ export function LessonPlayer({
                         {String.fromCharCode(65 + i)}
                       </span>
                       <span className="leading-snug">{opt}</span>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
