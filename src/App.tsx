@@ -29,7 +29,9 @@ import {
 import type { CodingProject, Lesson, Unit, UserProgress } from './types/game';
 import { sound } from './lib/sound';
 import { CHARACTER_CARDS, getCardForLevel, type CharacterCardData } from './data/cards';
+import { STICKERS, rollRandomSticker, type StickerData } from './data/stickers';
 import { CharacterCard } from './components/CharacterCard';
+import { StickerBadge } from './components/StickerBadge';
 import { Mascot } from './components/Mascot';
 import { GuidebookModal } from './components/GuidebookModal';
 import { LessonPlayer } from './components/LessonPlayer';
@@ -91,7 +93,12 @@ export default function App() {
   const [tab, setTab] = useState<'learn' | 'projects' | 'cards' | 'profile'>('learn');
   const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
-  const [activeLesson, setActiveLesson] = useState<{ lesson: Lesson; color: string } | null>(null);
+  const [activeLesson, setActiveLesson] = useState<{
+    lesson: Lesson;
+    color: string;
+    sticker: StickerData;
+  } | null>(null);
+  const [collectionTab, setCollectionTab] = useState<'cards' | 'stickers'>('cards');
   const [activeProject, setActiveProject] = useState<CodingProject | null>(null);
   const [projectFilter, setProjectFilter] = useState<string>('Semua');
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -156,14 +163,22 @@ export default function App() {
   const handleCompleteLesson = (xpEarned: number) => {
     if (!activeLesson) return;
     const lessonId = activeLesson.lesson.id;
-    setProgress((prev) => ({
-      ...prev,
-      xp: prev.xp + xpEarned,
-      dailyXp: prev.dailyXp + xpEarned,
-      completedLessons: prev.completedLessons.includes(lessonId)
-        ? prev.completedLessons
-        : [...prev.completedLessons, lessonId],
-    }));
+    const stickerId = activeLesson.sticker.id;
+    setProgress((prev) => {
+      const prevStickers = prev.collectedStickers || {};
+      return {
+        ...prev,
+        xp: prev.xp + xpEarned,
+        dailyXp: prev.dailyXp + xpEarned,
+        completedLessons: prev.completedLessons.includes(lessonId)
+          ? prev.completedLessons
+          : [...prev.completedLessons, lessonId],
+        collectedStickers: {
+          ...prevStickers,
+          [stickerId]: (prevStickers[stickerId] || 0) + 1,
+        },
+      };
+    });
     setActiveLesson(null);
   };
 
@@ -399,7 +414,7 @@ export default function App() {
                                 return;
                               }
                               sound.playTap();
-                              setActiveLesson({ lesson, color: unit.color });
+                              setActiveLesson({ lesson, color: unit.color, sticker: rollRandomSticker() });
                             }}
                             style={{
                               backgroundColor: !unlocked ? '#94a3b8' : done ? '#ffc800' : unit.color,
@@ -568,40 +583,90 @@ export default function App() {
           <div className="space-y-5">
             <div className="rounded-3xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 p-5 text-white text-center space-y-1.5 shadow-md">
               <Sparkles className="w-9 h-9 mx-auto" />
-              <h1 className="text-xl font-black">Koleksi Kartu Karakter</h1>
+              <h1 className="text-xl font-black">Koleksi Kartu & Stiker</h1>
               <p className="text-xs opacity-90">
-                Selesaikan setiap level untuk membuka 12 kartu karakter lucu Laravel! (
-                {Math.min(CHARACTER_CARDS.length, progress.completedLessons.length)}/{CHARACTER_CARDS.length} Terbuka)
+                Kartu terbuka tiap naik level, dan Stiker acak bertingkat (Common → Legendary) didapat setiap menyelesaikan level!
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {CHARACTER_CARDS.map((card, cIdx) => {
-                const isUnlockedCard = cIdx < progress.completedLessons.length;
-                if (!isUnlockedCard) {
-                  return (
-                    <div
-                      key={card.id}
-                      className="rounded-2xl border-2 border-dashed border-(--border-card) bg-(--bg-subtle) p-4 flex flex-col items-center justify-center gap-2 text-(--text-muted) min-h-36"
-                    >
-                      <Lock className="w-6 h-6 opacity-60" />
-                      <span className="text-xs font-black">Buka di Level {cIdx + 1}</span>
-                    </div>
-                  );
-                }
-                return (
-                  <CharacterCard
-                    key={card.id}
-                    card={card}
-                    compact
-                    onClick={() => {
-                      sound.playTap();
-                      setPreviewCard(card);
-                    }}
-                  />
-                );
-              })}
+            {/* Sub-tab Switcher */}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-(--bg-subtle) border border-(--border-card)">
+              <button
+                onClick={() => {
+                  sound.playTap();
+                  setCollectionTab('cards');
+                }}
+                className={`py-2 rounded-xl text-xs font-black transition ${
+                  collectionTab === 'cards'
+                    ? 'bg-(--bg-card) text-(--laravel-red) shadow-xs'
+                    : 'text-(--text-muted)'
+                }`}
+              >
+                Kartu ({Math.min(CHARACTER_CARDS.length, progress.completedLessons.length)}/{CHARACTER_CARDS.length})
+              </button>
+              <button
+                onClick={() => {
+                  sound.playTap();
+                  setCollectionTab('stickers');
+                }}
+                className={`py-2 rounded-xl text-xs font-black transition ${
+                  collectionTab === 'stickers'
+                    ? 'bg-(--bg-card) text-amber-500 shadow-xs'
+                    : 'text-(--text-muted)'
+                }`}
+              >
+                Stiker ({Object.keys(progress.collectedStickers || {}).length}/{STICKERS.length})
+              </button>
             </div>
+
+            {collectionTab === 'cards' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {CHARACTER_CARDS.map((card, cIdx) => {
+                  const isUnlockedCard = cIdx < progress.completedLessons.length;
+                  if (!isUnlockedCard) {
+                    return (
+                      <div
+                        key={card.id}
+                        className="rounded-2xl border-2 border-dashed border-(--border-card) bg-(--bg-subtle) p-4 flex flex-col items-center justify-center gap-2 text-(--text-muted) min-h-36"
+                      >
+                        <Lock className="w-6 h-6 opacity-60" />
+                        <span className="text-xs font-black">Buka di Level {cIdx + 1}</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <CharacterCard
+                      key={card.id}
+                      card={card}
+                      compact
+                      onClick={() => {
+                        sound.playTap();
+                        setPreviewCard(card);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {STICKERS.map((sticker) => {
+                  const count = progress.collectedStickers?.[sticker.id] || 0;
+                  if (count === 0) {
+                    return (
+                      <div
+                        key={sticker.id}
+                        className="rounded-3xl border-2 border-dashed border-(--border-card) bg-(--bg-subtle) p-4 flex flex-col items-center justify-center gap-1.5 text-(--text-muted) min-h-36 text-center"
+                      >
+                        <Lock className="w-5 h-5 opacity-55" />
+                        <span className="text-[10px] font-black uppercase">{sticker.rarity}</span>
+                        <span className="text-[11px] font-bold">Belum didapat</span>
+                      </div>
+                    );
+                  }
+                  return <StickerBadge key={sticker.id} sticker={sticker} count={count} />;
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -777,6 +842,7 @@ export default function App() {
           unitColor={activeLesson.color}
           hearts={progress.hearts}
           rewardCard={getCardForLevel(progress.completedLessons.length + 1)}
+          rewardSticker={activeLesson.sticker}
           onLoseHeart={handleLoseHeart}
           onComplete={handleCompleteLesson}
           onClose={() => setActiveLesson(null)}

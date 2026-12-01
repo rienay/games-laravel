@@ -91,5 +91,6 @@ export interface UserProgress {
   completedLessons: string[];
   completedProjects: string[];
   savedProjectCode: Record<string, string>;
+  collectedStickers?: Record<string, number>;
   darkMode: boolean;
 }

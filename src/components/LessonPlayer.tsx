@@ -4,7 +4,9 @@ import { X, Heart, Flame, CheckCircle2, XCircle, Sparkles, BookMarked } from 'lu
 import type { Lesson, QuizQuestion } from '../types/game';
 import { sound } from '../lib/sound';
 import type { CharacterCardData } from '../data/cards';
+import type { StickerData } from '../data/stickers';
 import { CharacterCard } from './CharacterCard';
+import { StickerBadge } from './StickerBadge';
 import { Mascot } from './Mascot';
 import { ConfettiBurst } from './ConfettiBurst';
 
@@ -21,6 +23,7 @@ interface LessonPlayerProps {
   unitColor: string;
   hearts: number;
   rewardCard?: CharacterCardData;
+  rewardSticker?: StickerData;
   onLoseHeart: () => void;
   onComplete: (xpEarned: number) => void;
   onClose: () => void;
@@ -45,6 +48,7 @@ export function LessonPlayer({
   unitColor,
   hearts,
   rewardCard,
+  rewardSticker,
   onLoseHeart,
   onComplete,
   onClose,
@@ -193,13 +197,27 @@ export function LessonPlayer({
               </div>
             </div>
 
-            {/* Collectible Character Card Reward */}
-            {rewardCard && (
-              <div className="space-y-2.5 pt-1">
-                <div className="text-center text-xs font-black uppercase tracking-wider text-(--laravel-red)">
-                  🎉 Kamu Mendapatkan Kartu Karakter!
-                </div>
-                <CharacterCard card={rewardCard} />
+            {/* Collectible Character Card & Random Sticker Reward */}
+            {(rewardSticker || rewardCard) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start pt-1">
+                {rewardSticker && (
+                  <div className="space-y-2">
+                    <div className="text-center text-xs font-black uppercase tracking-wider text-amber-500">
+                      ✨ Stiker Acak ({rewardSticker.rarity})
+                    </div>
+                    <div className="max-w-52 mx-auto">
+                      <StickerBadge sticker={rewardSticker} reveal />
+                    </div>
+                  </div>
+                )}
+                {rewardCard && (
+                  <div className="space-y-2">
+                    <div className="text-center text-xs font-black uppercase tracking-wider text-(--laravel-red)">
+                      🎉 Kartu Karakter
+                    </div>
+                    <CharacterCard card={rewardCard} />
+                  </div>
+                )}
               </div>
             )}
 
