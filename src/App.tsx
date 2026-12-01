@@ -581,14 +581,6 @@ export default function App() {
 
         {tab === 'cards' && (
           <div className="space-y-5">
-            <div className="rounded-3xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 p-5 text-white text-center space-y-1.5 shadow-md">
-              <Sparkles className="w-9 h-9 mx-auto" />
-              <h1 className="text-xl font-black">Koleksi Kartu & Stiker</h1>
-              <p className="text-xs opacity-90">
-                Kartu terbuka tiap naik level, dan Stiker acak bertingkat (Common → Legendary) didapat setiap menyelesaikan level!
-              </p>
-            </div>
-
             {/* Sub-tab Switcher */}
             <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-(--bg-subtle) border border-(--border-card)">
               <button
