@@ -16,15 +16,7 @@ import {
   Play,
   Download,
   Sparkles,
-  Compass,
-  Route,
-  Layout,
-  ShieldCheck,
-  Database,
-  Layers,
   Lock,
-  Package,
-  Rocket,
   Star,
 } from 'lucide-react';
 import {
@@ -80,20 +72,6 @@ function loadProgress(): UserProgress {
     darkMode: false,
   };
 }
-
-const UNIT_ICONS: Record<string, typeof Compass> = {
-  Compass,
-  Route,
-  Layout,
-  ShieldCheck,
-  Database,
-  Layers,
-  Lock,
-  Zap,
-  Package,
-  Rocket,
-  GraduationCap,
-};
 
 const MASCOT_TIPS = [
   'Ketuk aku lagi! Tip TA: Selalu pakai with() untuk cegah N+1 query Eloquent.',
@@ -351,7 +329,6 @@ export default function App() {
             {ALL_UNITS.map((unit, unitIdx) => {
               const unlocked = isUnitUnlocked(unitIdx);
               if (!unlocked) return null;
-              const UnitIcon = UNIT_ICONS[unit.iconName] || Compass;
               const unitProject = getProjectById(unit.projectId);
               const projectDone = unitProject && progress.completedProjects.includes(unitProject.id);
 
@@ -435,10 +412,13 @@ export default function App() {
                           >
                             {!unlocked ? (
                               <Lock className="w-6 h-6" />
-                            ) : done ? (
-                              <Check className="w-8 h-8 stroke-[3]" />
                             ) : (
-                              <UnitIcon className="w-7 h-7" />
+                              <span className="text-2xl font-black leading-none">{idx + 1}</span>
+                            )}
+                            {unlocked && done && (
+                              <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-500 border-2 border-(--bg-app) flex items-center justify-center text-white shadow-xs">
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              </span>
                             )}
                             {unlocked && !done && (
                               <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-(--bg-card) text-(--text-main) border border-(--border-card) text-[10px] font-black shadow-xs">
@@ -446,14 +426,9 @@ export default function App() {
                               </span>
                             )}
                           </button>
-                          <div className="flex flex-col items-center text-center max-w-40">
-                            <span className={`text-xs font-black tracking-wide ${!unlocked ? 'text-(--text-muted)' : ''}`}>
-                              Level {idx + 1}
-                            </span>
-                            <span className="text-[11px] font-bold text-(--text-muted) leading-tight line-clamp-2">
-                              {lesson.title}
-                            </span>
-                          </div>
+                          <span className={`text-xs font-extrabold text-center max-w-36 leading-tight ${!unlocked ? 'text-(--text-muted)' : ''}`}>
+                            {lesson.title}
+                          </span>
                         </div>
                       );
                     })}
