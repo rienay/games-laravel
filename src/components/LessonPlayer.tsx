@@ -37,6 +37,7 @@ export function LessonPlayer({
   onComplete,
   onClose,
 }: LessonPlayerProps) {
+  const [queue, setQueue] = useState<QuizQuestion[]>(() => [...lesson.questions]);
   const [idx, setIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [selectedBlank, setSelectedBlank] = useState<string | null>(null);
@@ -44,10 +45,12 @@ export function LessonPlayer({
   const [checkedState, setCheckedState] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [combo, setCombo] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [attempts, setAttempts] = useState(0);
   const [finished, setFinished] = useState(false);
 
-  const q: QuizQuestion = lesson.questions[idx];
-  const progressPct = finished ? 100 : ((idx + (checkedState !== 'idle' ? 1 : 0)) / lesson.questions.length) * 100;
+  const q: QuizQuestion = queue[idx];
+  const isRetry = idx >= lesson.questions.length;
+  const progressPct = finished ? 100 : (correctCount / lesson.questions.length) * 100;
 
   const shuffledTokens = useMemo(() => {
     if (q.type !== 'code-order') return [];
@@ -80,6 +83,7 @@ export function LessonPlayer({
         userAnswer.every((val, i) => val === target[i]);
     }
 
+    setAttempts((a) => a + 1);
     if (isCorrect) {
       const nextCombo = combo + 1;
       setCombo(nextCombo);
@@ -89,13 +93,14 @@ export function LessonPlayer({
     } else {
       setCombo(0);
       setCheckedState('wrong');
+      setQueue((prev) => [...prev, q]);
       sound.playWrong();
       onLoseHeart();
     }
   };
 
   const handleNext = useCallback(() => {
-    if (idx + 1 >= lesson.questions.length) {
+    if (idx + 1 >= queue.length) {
       setFinished(true);
       sound.playLessonComplete();
     } else {
@@ -105,7 +110,7 @@ export function LessonPlayer({
       setOrderedIndices([]);
       setCheckedState('idle');
     }
-  }, [idx, lesson.questions.length]);
+  }, [idx, queue.length]);
 
   useEffect(() => {
     if (checkedState === 'idle' || finished) return;
@@ -116,7 +121,7 @@ export function LessonPlayer({
   }, [checkedState, finished, handleNext]);
 
   const earnedXp = lesson.xpReward + Math.min(combo * 2, 10);
-  const accuracy = Math.round((correctCount / lesson.questions.length) * 100);
+  const accuracy = attempts > 0 ? Math.round((correctCount / attempts) * 100) : 100;
 
   if (finished) {
     return (
@@ -218,7 +223,7 @@ export function LessonPlayer({
       <div className="flex-1 overflow-y-auto px-4 py-4 max-w-2xl w-full mx-auto flex flex-col">
         <AnimatePresence mode="wait">
           <motion.div
-            key={q.id}
+            key={`${q.id}-${idx}`}
             initial={{ opacity: 0, transform: 'translateX(20px)' }}
             animate={{ opacity: 1, transform: 'translateX(0px)' }}
             exit={{ opacity: 0, transform: 'translateX(-20px)' }}
@@ -230,11 +235,18 @@ export function LessonPlayer({
                 mood={checkedState === 'correct' ? 'happy' : checkedState === 'wrong' ? 'sad' : 'idle'}
                 size={52}
               />
-              <div className="text-xs font-extrabold uppercase tracking-wider text-(--text-muted)">
-                {q.type === 'code-order' && 'Susun Kode Laravel'}
-                {q.type === 'fill-blank' && 'Lengkapi Kode'}
-                {q.type === 'bug-hunt' && 'Temukan Bug'}
-                {q.type === 'multiple-choice' && 'Pilih Jawaban Benar'}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-(--text-muted)">
+                  {q.type === 'code-order' && 'Susun Kode Laravel'}
+                  {q.type === 'fill-blank' && 'Lengkapi Kode'}
+                  {q.type === 'bug-hunt' && 'Temukan Bug'}
+                  {q.type === 'multiple-choice' && 'Pilih Jawaban Benar'}
+                </span>
+                {isRetry && (
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                    Ulangi Sampai Benar
+                  </span>
+                )}
               </div>
             </div>
 
