@@ -446,9 +446,14 @@ export default function App() {
                               </span>
                             )}
                           </button>
-                          <span className={`text-xs font-extrabold text-center max-w-36 leading-tight ${!unlocked ? 'text-(--text-muted)' : ''}`}>
-                            {lesson.title}
-                          </span>
+                          <div className="flex flex-col items-center text-center max-w-40">
+                            <span className={`text-xs font-black tracking-wide ${!unlocked ? 'text-(--text-muted)' : ''}`}>
+                              Level {idx + 1}
+                            </span>
+                            <span className="text-[11px] font-bold text-(--text-muted) leading-tight line-clamp-2">
+                              {lesson.title}
+                            </span>
+                          </div>
                         </div>
                       );
                     })}
