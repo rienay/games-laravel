@@ -27,7 +27,14 @@ import {
   Rocket,
   Star,
 } from 'lucide-react';
-import { ALL_PROJECTS, ALL_UNITS, getProjectById, getTotalLessonsCount } from './data/curriculum';
+import {
+  ALL_PROJECTS,
+  ALL_UNITS,
+  THOUSAND_QUESTION_POOL,
+  createMarathonLesson,
+  getProjectById,
+  getTotalLessonsCount,
+} from './data/curriculum';
 import type { CodingProject, Lesson, Unit, UserProgress } from './types/game';
 import { sound } from './lib/sound';
 import { Mascot } from './components/Mascot';
@@ -264,8 +271,35 @@ export default function App() {
                 </div>
                 <div className="text-[11px] font-bold text-(--text-muted) flex justify-between">
                   <span>Target Harian: {progress.dailyXp}/{progress.dailyGoal} XP</span>
-                  <span>{ALL_UNITS.length} Unit • {totalLessons} Materi • {ALL_PROJECTS.length} Proyek</span>
+                  <span>{ALL_UNITS.length} Unit • {totalLessons} Level • {THOUSAND_QUESTION_POOL.length}+ Soal</span>
                 </div>
+              </div>
+            </div>
+
+            {/* Bank 1000+ Soal Marathon Card */}
+            <div className="rounded-3xl border-2 border-(--laravel-red)/30 bg-gradient-to-r from-rose-500/10 via-amber-500/10 to-sky-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-1.5 text-xs font-black uppercase text-(--laravel-red)">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Bank {THOUSAND_QUESTION_POOL.length}+ Soal Siap Sidang
+                </div>
+                <p className="text-xs text-(--text-muted)">
+                  Uji seluruh materi Laravel 13, Database, OOP & Ekosistem TA secara acak ala Quizizz!
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {[15, 30, 50].map((cnt) => (
+                  <button
+                    key={cnt}
+                    onClick={() => {
+                      sound.playTap();
+                      setActiveLesson({ lesson: createMarathonLesson(cnt), color: '#ff2d20' });
+                    }}
+                    className="btn-3d px-3 py-2 rounded-xl bg-(--laravel-red) text-white font-extrabold text-xs shadow-[0_3px_0_var(--laravel-red-dark)]"
+                  >
+                    {cnt} Soal
+                  </button>
+                ))}
               </div>
             </div>
 
