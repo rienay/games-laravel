@@ -6,6 +6,14 @@ import { sound } from '../lib/sound';
 import { Mascot } from './Mascot';
 import { ConfettiBurst } from './ConfettiBurst';
 
+interface ReviewItem {
+  question: QuizQuestion;
+  userAnswerText: string;
+  correctAnswerText: string;
+  isCorrect: boolean;
+  isRetry: boolean;
+}
+
 interface LessonPlayerProps {
   lesson: Lesson;
   unitColor: string;
@@ -46,6 +54,7 @@ export function LessonPlayer({
   const [combo, setCombo] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [attempts, setAttempts] = useState(0);
+  const [history, setHistory] = useState<ReviewItem[]>([]);
   const [finished, setFinished] = useState(false);
 
   const q: QuizQuestion = queue[idx];
@@ -69,19 +78,39 @@ export function LessonPlayer({
   const evaluateAnswer = (overrideOption?: number, overrideBlank?: string) => {
     if (checkedState !== 'idle') return;
     let isCorrect = false;
+    let userAnswerText = '';
+    let correctAnswerText = '';
+
     if (q.type === 'multiple-choice' || q.type === 'bug-hunt') {
       const opt = overrideOption !== undefined ? overrideOption : selectedOption;
       isCorrect = opt === q.correctIndex;
+      userAnswerText = opt !== null && opt !== undefined ? q.options?.[opt] || '-' : '-';
+      correctAnswerText = q.correctIndex !== undefined ? q.options?.[q.correctIndex] || '-' : '-';
     } else if (q.type === 'fill-blank') {
       const blank = overrideBlank !== undefined ? overrideBlank : selectedBlank;
       isCorrect = blank === q.blankAnswer;
+      userAnswerText = blank || '-';
+      correctAnswerText = q.blankAnswer || '-';
     } else if (q.type === 'code-order') {
       const userAnswer = orderedIndices.map((i) => shuffledTokens[i]);
       const target = q.tokens || [];
       isCorrect =
         userAnswer.length === target.length &&
         userAnswer.every((val, i) => val === target[i]);
+      userAnswerText = userAnswer.join(' ');
+      correctAnswerText = target.join(' ');
     }
+
+    setHistory((prev) => [
+      ...prev,
+      {
+        question: q,
+        userAnswerText,
+        correctAnswerText,
+        isCorrect,
+        isRetry,
+      },
+    ]);
 
     setAttempts((a) => a + 1);
     if (isCorrect) {
@@ -125,48 +154,135 @@ export function LessonPlayer({
 
   if (finished) {
     return (
-      <div className="fixed inset-0 z-50 bg-(--bg-app) flex flex-col items-center justify-center p-6">
+      <div className="fixed inset-0 z-50 bg-(--bg-app) flex flex-col app-shell">
         <ConfettiBurst active />
-        <motion.div
-          initial={{ opacity: 0, transform: 'scale(0.92) translateY(20px)' }}
-          animate={{ opacity: 1, transform: 'scale(1) translateY(0px)' }}
-          transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-          className="w-full max-w-md text-center space-y-6"
-        >
-          <div className="flex justify-center">
-            <Mascot mood="happy" size={110} />
-          </div>
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-500 font-extrabold text-xs uppercase tracking-wider mb-2">
-              <Sparkles className="w-3.5 h-3.5" /> Pelajaran Selesai!
-            </div>
-            <h1 className="text-3xl font-black tracking-tight">{lesson.title}</h1>
-            <p className="text-sm text-(--text-muted) mt-1">
-              Satu langkah lebih dekat menguasai Laravel 13 untuk Tugas Akhir!
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border-2 border-amber-400 bg-amber-400/10 p-4">
-              <div className="text-xs font-extrabold uppercase text-amber-600 dark:text-amber-400">Total XP</div>
-              <div className="text-2xl font-black text-amber-500 mt-1">+{earnedXp} XP</div>
-            </div>
-            <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 p-4">
-              <div className="text-xs font-extrabold uppercase text-emerald-600 dark:text-emerald-400">Akurasi</div>
-              <div className="text-2xl font-black text-emerald-500 mt-1">{accuracy}%</div>
-            </div>
-          </div>
-
-          <button
-            onClick={() => {
-              sound.playTap();
-              onComplete(earnedXp);
-            }}
-            className="btn-3d w-full py-4 rounded-2xl font-extrabold text-white text-base tracking-wide shadow-[0_5px_0_var(--duo-green-dark)] bg-(--duo-green)"
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <motion.div
+            initial={{ opacity: 0, transform: 'scale(0.95) translateY(16px)' }}
+            animate={{ opacity: 1, transform: 'scale(1) translateY(0px)' }}
+            transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+            className="w-full max-w-2xl mx-auto space-y-6"
           >
-            LANJUTKAN
-          </button>
-        </motion.div>
+            <div className="text-center space-y-3">
+              <div className="flex justify-center">
+                <Mascot mood="happy" size={96} />
+              </div>
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-500 font-extrabold text-xs uppercase tracking-wider mb-2">
+                  <Sparkles className="w-3.5 h-3.5" /> Pelajaran Selesai!
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{lesson.title}</h1>
+                <p className="text-xs sm:text-sm text-(--text-muted) mt-1">
+                  Semua soal berhasil diselesaikan! Cek pembahasan tiap soal di bawah ini.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border-2 border-amber-400 bg-amber-400/10 p-3.5 text-center">
+                <div className="text-xs font-extrabold uppercase text-amber-600 dark:text-amber-400">Total XP</div>
+                <div className="text-2xl font-black text-amber-500 mt-0.5">+{earnedXp} XP</div>
+              </div>
+              <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 p-3.5 text-center">
+                <div className="text-xs font-extrabold uppercase text-emerald-600 dark:text-emerald-400">Akurasi</div>
+                <div className="text-2xl font-black text-emerald-500 mt-0.5">{accuracy}%</div>
+              </div>
+            </div>
+
+            {/* Pembahasan Tiap Soal */}
+            <div className="space-y-3">
+              <h2 className="font-black text-base flex items-center gap-2">
+                <BookMarked className="w-4 h-4 text-(--laravel-red)" />
+                Pembahasan Tiap Soal ({history.length} Percobaan)
+              </h2>
+
+              <div className="space-y-3">
+                {history.map((item, hIdx) => (
+                  <div
+                    key={hIdx}
+                    className={`rounded-2xl border-2 p-4 space-y-2 ${
+                      item.isCorrect
+                        ? 'border-emerald-500/30 bg-emerald-500/5'
+                        : 'border-rose-500/30 bg-rose-500/5'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {item.isCorrect ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        ) : (
+                          <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                        )}
+                        <span
+                          className={`text-xs font-black uppercase ${
+                            item.isCorrect
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          Soal #{hIdx + 1} • {item.isCorrect ? 'Benar' : 'Salah (Diulang)'}
+                        </span>
+                      </div>
+                      {item.isRetry && (
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                          Pengulangan
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="font-bold text-sm leading-snug">{item.question.prompt}</p>
+
+                    <div className="text-xs space-y-1 bg-(--bg-card) border border-(--border-card) rounded-xl p-2.5">
+                      <div>
+                        <span className="font-extrabold text-(--text-muted)">Jawabanmu: </span>
+                        <span
+                          className={`font-mono font-bold ${
+                            item.isCorrect
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {item.userAnswerText}
+                        </span>
+                      </div>
+                      {!item.isCorrect && (
+                        <div>
+                          <span className="font-extrabold text-(--text-muted)">Seharusnya: </span>
+                          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                            {item.correctAnswerText}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="text-xs text-(--text-main) leading-relaxed">
+                      <span className="font-extrabold">Kenapa: </span>
+                      {item.question.explanation}
+                    </p>
+                    <div className="text-[11px] font-bold text-(--text-muted)">
+                      Referensi: {item.question.docsRef}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Sticky Bottom Continue Button */}
+        <div className="border-t border-(--border-card) bg-(--bg-app) p-4 shrink-0">
+          <div className="max-w-2xl mx-auto">
+            <button
+              onClick={() => {
+                sound.playTap();
+                onComplete(earnedXp);
+              }}
+              className="btn-3d w-full py-3.5 rounded-2xl font-extrabold text-white text-base tracking-wide shadow-[0_5px_0_var(--duo-green-dark)] bg-(--duo-green)"
+            >
+              LANJUTKAN
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
