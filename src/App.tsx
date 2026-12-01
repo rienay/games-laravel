@@ -4,10 +4,6 @@ import {
   Flame,
   Zap,
   Heart,
-  Volume2,
-  VolumeX,
-  Moon,
-  Sun,
   BookOpen,
   Code2,
   User,
@@ -91,7 +87,6 @@ interface BeforeInstallPromptEvent extends Event {
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
   const [tab, setTab] = useState<'learn' | 'projects' | 'cards' | 'profile'>('learn');
-  const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
   const [activeLesson, setActiveLesson] = useState<{
     lesson: Lesson;
@@ -250,35 +245,6 @@ export default function App() {
             >
               <Heart className="w-4 h-4 fill-rose-500" />
               <span>{progress.hearts}</span>
-            </button>
-
-            {installPrompt && (
-              <button
-                onClick={handleInstallPwa}
-                className="px-2.5 py-1 rounded-xl bg-(--laravel-red) text-white text-xs font-extrabold flex items-center gap-1"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Install</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => setMuted(sound.toggleMute())}
-              className="p-1.5 rounded-xl bg-(--bg-subtle) border border-(--border-card) text-(--text-muted)"
-              aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
-            >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-
-            <button
-              onClick={() => {
-                sound.playTap();
-                setProgress((p) => ({ ...p, darkMode: !p.darkMode }));
-              }}
-              className="p-1.5 rounded-xl bg-(--bg-subtle) border border-(--border-card) text-(--text-muted)"
-              aria-label="Ganti tema"
-            >
-              {progress.darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
