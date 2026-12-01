@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Heart, Flame, CheckCircle2, XCircle, Sparkles, BookMarked } from 'lucide-react';
 import type { Lesson, QuizQuestion } from '../types/game';
@@ -63,12 +63,15 @@ export function LessonPlayer({
     return false;
   }, [q, checkedState, selectedOption, selectedBlank, orderedIndices]);
 
-  const handleCheck = () => {
+  const evaluateAnswer = (overrideOption?: number, overrideBlank?: string) => {
+    if (checkedState !== 'idle') return;
     let isCorrect = false;
     if (q.type === 'multiple-choice' || q.type === 'bug-hunt') {
-      isCorrect = selectedOption === q.correctIndex;
+      const opt = overrideOption !== undefined ? overrideOption : selectedOption;
+      isCorrect = opt === q.correctIndex;
     } else if (q.type === 'fill-blank') {
-      isCorrect = selectedBlank === q.blankAnswer;
+      const blank = overrideBlank !== undefined ? overrideBlank : selectedBlank;
+      isCorrect = blank === q.blankAnswer;
     } else if (q.type === 'code-order') {
       const userAnswer = orderedIndices.map((i) => shuffledTokens[i]);
       const target = q.tokens || [];
@@ -91,8 +94,7 @@ export function LessonPlayer({
     }
   };
 
-  const handleNext = () => {
-    sound.playTap();
+  const handleNext = useCallback(() => {
     if (idx + 1 >= lesson.questions.length) {
       setFinished(true);
       sound.playLessonComplete();
@@ -103,7 +105,15 @@ export function LessonPlayer({
       setOrderedIndices([]);
       setCheckedState('idle');
     }
-  };
+  }, [idx, lesson.questions.length]);
+
+  useEffect(() => {
+    if (checkedState === 'idle' || finished) return;
+    const timer = setTimeout(() => {
+      handleNext();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [checkedState, finished, handleNext]);
 
   const earnedXp = lesson.xpReward + Math.min(combo * 2, 10);
   const accuracy = Math.round((correctCount / lesson.questions.length) * 100);
@@ -249,8 +259,8 @@ export function LessonPlayer({
                       key={i}
                       disabled={checkedState !== 'idle'}
                       onClick={() => {
-                        sound.playTap();
                         setSelectedOption(i);
+                        evaluateAnswer(i, undefined);
                       }}
                       className={`btn-3d w-full text-left p-4 rounded-2xl border-2 font-bold text-sm sm:text-base transition-colors flex items-center gap-3 ${
                         showCorrect
@@ -306,11 +316,15 @@ export function LessonPlayer({
                         key={choice}
                         disabled={checkedState !== 'idle'}
                         onClick={() => {
-                          sound.playTap();
                           setSelectedBlank(choice);
+                          evaluateAnswer(undefined, choice);
                         }}
                         className={`btn-3d p-3.5 rounded-2xl border-2 font-mono font-bold text-sm ${
-                          active
+                          checkedState !== 'idle' && choice === q.blankAnswer
+                            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 shadow-[0_3px_0_#10b981]'
+                            : checkedState === 'wrong' && active && choice !== q.blankAnswer
+                            ? 'border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-300 shadow-[0_3px_0_#f43f5e]'
+                            : active
                             ? 'border-sky-500 bg-sky-500/15 text-sky-600 dark:text-sky-300 shadow-[0_3px_0_#0ea5e9]'
                             : 'border-(--border-card) bg-(--bg-card) shadow-[0_3px_0_var(--border-card)]'
                         }`}
@@ -382,33 +396,40 @@ export function LessonPlayer({
       <div className="border-t border-(--border-card) bg-(--bg-app) relative">
         <AnimatePresence mode="wait">
           {checkedState === 'idle' ? (
-            <div className="max-w-2xl mx-auto p-4">
-              <button
-                disabled={!canCheck}
-                onClick={handleCheck}
-                className={`btn-3d w-full py-3.5 rounded-2xl font-extrabold text-base tracking-wide transition ${
-                  canCheck
-                    ? 'bg-(--duo-green) text-white shadow-[0_4px_0_var(--duo-green-dark)]'
-                    : 'bg-(--bg-subtle) text-(--text-muted) border border-(--border-card) cursor-not-allowed'
-                }`}
-              >
-                PERIKSA JAWABAN
-              </button>
-            </div>
+            q.type === 'code-order' ? (
+              <div className="max-w-2xl mx-auto p-4">
+                <button
+                  disabled={!canCheck}
+                  onClick={() => evaluateAnswer()}
+                  className={`btn-3d w-full py-3.5 rounded-2xl font-extrabold text-base tracking-wide transition ${
+                    canCheck
+                      ? 'bg-(--duo-green) text-white shadow-[0_4px_0_var(--duo-green-dark)]'
+                      : 'bg-(--bg-subtle) text-(--text-muted) border border-(--border-card) cursor-not-allowed'
+                  }`}
+                >
+                  PERIKSA JAWABAN
+                </button>
+              </div>
+            ) : (
+              <div className="max-w-2xl mx-auto px-4 py-3 text-center text-xs font-bold text-(--text-muted)">
+                Ketuk langsung salah satu jawaban di atas ⚡
+              </div>
+            )
           ) : (
             <motion.div
               key="feedback"
+              onClick={handleNext}
               initial={{ opacity: 0, transform: 'translateY(24px)' }}
               animate={{ opacity: 1, transform: 'translateY(0px)' }}
               exit={{ opacity: 0, transform: 'translateY(24px)' }}
               transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-              className={`p-4 pb-6 ${
+              className={`p-4 pb-5 cursor-pointer ${
                 checkedState === 'correct'
                   ? 'bg-emerald-500/15 border-t-2 border-emerald-500/40'
                   : 'bg-rose-500/15 border-t-2 border-rose-500/40'
               }`}
             >
-              <div className="max-w-2xl mx-auto space-y-3">
+              <div className="max-w-2xl mx-auto space-y-2.5">
                 <div className="flex items-start gap-3">
                   {checkedState === 'correct' ? (
                     <CheckCircle2 className="w-7 h-7 text-emerald-500 shrink-0 mt-0.5" />
@@ -416,34 +437,38 @@ export function LessonPlayer({
                     <XCircle className="w-7 h-7 text-rose-500 shrink-0 mt-0.5" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <div
-                      className={`font-black text-base ${
-                        checkedState === 'correct'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-rose-600 dark:text-rose-400'
-                      }`}
-                    >
-                      {checkedState === 'correct' ? 'Mantap! Jawaban Benar' : 'Kurang Tepat'}
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-black text-base ${
+                          checkedState === 'correct'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {checkedState === 'correct' ? 'Mantap! Jawaban Benar' : 'Kurang Tepat'}
+                      </span>
+                      <span className="text-[11px] font-bold text-(--text-muted)">
+                        Otomatis lanjut...
+                      </span>
                     </div>
                     <p className="text-xs sm:text-sm text-(--text-main) mt-0.5 leading-relaxed">
                       {q.explanation}
                     </p>
-                    <div className="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-(--text-muted)">
+                    <div className="inline-flex items-center gap-1 mt-1 text-[11px] font-bold text-(--text-muted)">
                       <BookMarked className="w-3 h-3" /> {q.docsRef}
                     </div>
                   </div>
                 </div>
 
-                <button
-                  onClick={handleNext}
-                  className={`btn-3d w-full py-3.5 rounded-2xl font-extrabold text-white text-base tracking-wide ${
-                    checkedState === 'correct'
-                      ? 'bg-(--duo-green) shadow-[0_4px_0_var(--duo-green-dark)]'
-                      : 'bg-(--duo-red) shadow-[0_4px_0_var(--duo-red-dark)]'
-                  }`}
-                >
-                  LANJUT
-                </button>
+                {/* Auto-advance progress bar */}
+                <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                  <motion.div
+                    className={`h-full ${checkedState === 'correct' ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                    initial={{ width: '100%' }}
+                    animate={{ width: '0%' }}
+                    transition={{ duration: 1.5, ease: 'linear' }}
+                  />
+                </div>
               </div>
             </motion.div>
           )}
