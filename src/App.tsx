@@ -345,12 +345,12 @@ export default function App() {
               </motion.div>
             </div>
 
-            {/* Quick Unit Navigator Pills */}
+            {/* Quick Unit Navigator Pills (hanya unit yang sudah terbuka) */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 code-scroll">
               {ALL_UNITS.map((u, uIdx) => {
+                if (!isUnitUnlocked(uIdx)) return null;
                 const doneCount = u.lessons.filter((l) => progress.completedLessons.includes(l.id)).length;
                 const allDone = doneCount === u.lessons.length && progress.completedProjects.includes(u.projectId);
-                const unlocked = isUnitUnlocked(uIdx);
                 return (
                   <button
                     key={u.id}
@@ -361,19 +361,13 @@ export default function App() {
                     className={`btn-3d px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 flex items-center gap-1 ${
                       allDone
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
-                        : !unlocked
-                        ? 'bg-(--bg-subtle) border-(--border-card) text-(--text-muted) opacity-70'
                         : 'bg-(--bg-card) border-(--border-card) text-(--text-main)'
                     }`}
                   >
-                    {unlocked ? (
-                      <span
-                        className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: u.color }}
-                      />
-                    ) : (
-                      <Lock className="w-3 h-3" />
-                    )}
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: u.color }}
+                    />
                     U{u.number}
                   </button>
                 );
@@ -407,12 +401,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* Winding Duolingo Path per Unit */}
+            {/* Winding Duolingo Path per Unit (unit yang belum terbuka disembunyikan) */}
             {ALL_UNITS.map((unit, unitIdx) => {
+              const unlocked = isUnitUnlocked(unitIdx);
+              if (!unlocked) return null;
               const UnitIcon = UNIT_ICONS[unit.iconName] || Compass;
               const unitProject = getProjectById(unit.projectId);
               const projectDone = unitProject && progress.completedProjects.includes(unitProject.id);
-              const unlocked = isUnitUnlocked(unitIdx);
 
               return (
                 <section id={unit.id} key={unit.id} className="space-y-6 scroll-mt-16">
@@ -547,6 +542,28 @@ export default function App() {
                 </section>
               );
             })}
+
+            {/* Next Locked Unit Teaser */}
+            {(() => {
+              const nextLocked = ALL_UNITS.find((_, idx) => !isUnitUnlocked(idx));
+              if (!nextLocked) return null;
+              return (
+                <div
+                  onClick={() => showLockToast(nextLocked.number)}
+                  className="rounded-3xl border-2 border-dashed border-(--border-card) bg-(--bg-subtle) p-5 text-center space-y-1.5 cursor-pointer hover:opacity-90 transition"
+                >
+                  <div className="w-10 h-10 rounded-2xl bg-(--bg-card) border border-(--border-card) flex items-center justify-center mx-auto text-(--text-muted)">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs font-black uppercase tracking-wider text-(--text-muted)">
+                    Unit {nextLocked.number} Masih Tersembunyi
+                  </div>
+                  <p className="text-xs text-(--text-muted)">
+                    Selesaikan semua level & proyek di <b>Unit {nextLocked.number - 1}</b> untuk membuka Unit {nextLocked.number}.
+                  </p>
+                </div>
+              );
+            })()}
           </div>
         )}
 
