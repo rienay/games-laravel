@@ -31,7 +31,6 @@ import {
   ALL_PROJECTS,
   ALL_UNITS,
   THOUSAND_QUESTION_POOL,
-  createMarathonLesson,
   getProjectById,
   getTotalLessonsCount,
 } from './data/curriculum';
@@ -343,62 +342,6 @@ export default function App() {
               >
                 🦉 <span className="font-extrabold text-(--laravel-red)">Lary:</span> {MASCOT_TIPS[tipIdx]}
               </motion.div>
-            </div>
-
-            {/* Quick Unit Navigator Pills (hanya unit yang sudah terbuka) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 code-scroll">
-              {ALL_UNITS.map((u, uIdx) => {
-                if (!isUnitUnlocked(uIdx)) return null;
-                const doneCount = u.lessons.filter((l) => progress.completedLessons.includes(l.id)).length;
-                const allDone = doneCount === u.lessons.length && progress.completedProjects.includes(u.projectId);
-                return (
-                  <button
-                    key={u.id}
-                    onClick={() => {
-                      sound.playTap();
-                      document.getElementById(u.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
-                    className={`btn-3d px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 flex items-center gap-1 ${
-                      allDone
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-(--bg-card) border-(--border-card) text-(--text-main)'
-                    }`}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: u.color }}
-                    />
-                    U{u.number}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Bank 1000+ Soal Marathon Card */}
-            <div className="rounded-3xl border-2 border-(--laravel-red)/30 bg-gradient-to-r from-rose-500/10 via-amber-500/10 to-sky-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-black uppercase text-(--laravel-red)">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Bank {THOUSAND_QUESTION_POOL.length}+ Soal Siap Sidang
-                </div>
-                <p className="text-xs text-(--text-muted)">
-                  Uji seluruh materi Laravel 13, Database, OOP & Ekosistem TA secara acak ala Quizizz!
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {[15, 30, 50].map((cnt) => (
-                  <button
-                    key={cnt}
-                    onClick={() => {
-                      sound.playTap();
-                      setActiveLesson({ lesson: createMarathonLesson(cnt), color: '#ff2d20' });
-                    }}
-                    className="btn-3d px-3 py-2 rounded-xl bg-(--laravel-red) text-white font-extrabold text-xs shadow-[0_3px_0_var(--laravel-red-dark)]"
-                  >
-                    {cnt} Soal
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Winding Duolingo Path per Unit (unit yang belum terbuka disembunyikan) */}
