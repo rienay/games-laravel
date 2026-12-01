@@ -110,7 +110,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
-  const [tab, setTab] = useState<'learn' | 'projects' | 'profile'>('learn');
+  const [tab, setTab] = useState<'learn' | 'projects' | 'cards' | 'profile'>('learn');
   const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
   const [activeLesson, setActiveLesson] = useState<{ lesson: Lesson; color: string } | null>(null);
@@ -584,6 +584,47 @@ export default function App() {
           </div>
         )}
 
+        {tab === 'cards' && (
+          <div className="space-y-5">
+            <div className="rounded-3xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 p-5 text-white text-center space-y-1.5 shadow-md">
+              <Sparkles className="w-9 h-9 mx-auto" />
+              <h1 className="text-xl font-black">Koleksi Kartu Karakter</h1>
+              <p className="text-xs opacity-90">
+                Selesaikan setiap level untuk membuka 12 kartu karakter lucu Laravel! (
+                {Math.min(CHARACTER_CARDS.length, progress.completedLessons.length)}/{CHARACTER_CARDS.length} Terbuka)
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {CHARACTER_CARDS.map((card, cIdx) => {
+                const isUnlockedCard = cIdx < progress.completedLessons.length;
+                if (!isUnlockedCard) {
+                  return (
+                    <div
+                      key={card.id}
+                      className="rounded-2xl border-2 border-dashed border-(--border-card) bg-(--bg-subtle) p-4 flex flex-col items-center justify-center gap-2 text-(--text-muted) min-h-36"
+                    >
+                      <Lock className="w-6 h-6 opacity-60" />
+                      <span className="text-xs font-black">Buka di Level {cIdx + 1}</span>
+                    </div>
+                  );
+                }
+                return (
+                  <CharacterCard
+                    key={card.id}
+                    card={card}
+                    compact
+                    onClick={() => {
+                      sound.playTap();
+                      setPreviewCard(card);
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {tab === 'profile' && (
           <div className="space-y-5">
             <div className="rounded-3xl border border-(--border-card) bg-(--bg-card) p-5 flex items-center gap-4">
@@ -705,11 +746,12 @@ export default function App() {
 
       {/* Bottom Mobile Navigation */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-(--bg-app)/95 backdrop-blur-md border-t border-(--border-card) pb-[env(safe-area-inset-bottom,0px)]">
-        <div className="max-w-2xl mx-auto grid grid-cols-3 py-1.5">
+        <div className="max-w-2xl mx-auto grid grid-cols-4 py-1.5">
           {(
             [
               { id: 'learn', label: 'Belajar', icon: BookOpen },
               { id: 'projects', label: 'Proyek', icon: Code2 },
+              { id: 'cards', label: 'Kartu', icon: Sparkles },
               { id: 'profile', label: 'Profil & TA', icon: User },
             ] as const
           ).map((item) => {
