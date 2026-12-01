@@ -118,6 +118,20 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [tipIdx, setTipIdx] = useState(0);
   const [mascotHappy, setMascotHappy] = useState(false);
+  const [lockNotice, setLockNotice] = useState<string | null>(null);
+
+  const isUnitCompleted = (u: Unit) =>
+    u.lessons.every((l) => progress.completedLessons.includes(l.id)) &&
+    progress.completedProjects.includes(u.projectId);
+
+  const isUnitUnlocked = (unitIdx: number) =>
+    unitIdx === 0 || isUnitCompleted(ALL_UNITS[unitIdx - 1]);
+
+  const showLockToast = (unitNum: number) => {
+    sound.playWrong();
+    setLockNotice(`Selesaikan semua level & proyek di Unit ${unitNum - 1} untuk membuka Unit ${unitNum}!`);
+    setTimeout(() => setLockNotice(null), 2600);
+  };
 
   const nextLessonId = useMemo(() => {
     for (const u of ALL_UNITS) {
@@ -333,9 +347,10 @@ export default function App() {
 
             {/* Quick Unit Navigator Pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 code-scroll">
-              {ALL_UNITS.map((u) => {
+              {ALL_UNITS.map((u, uIdx) => {
                 const doneCount = u.lessons.filter((l) => progress.completedLessons.includes(l.id)).length;
-                const allDone = doneCount === u.lessons.length;
+                const allDone = doneCount === u.lessons.length && progress.completedProjects.includes(u.projectId);
+                const unlocked = isUnitUnlocked(uIdx);
                 return (
                   <button
                     key={u.id}
@@ -346,13 +361,19 @@ export default function App() {
                     className={`btn-3d px-3 py-1.5 rounded-full text-xs font-extrabold border shrink-0 flex items-center gap-1 ${
                       allDone
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                        : !unlocked
+                        ? 'bg-(--bg-subtle) border-(--border-card) text-(--text-muted) opacity-70'
                         : 'bg-(--bg-card) border-(--border-card) text-(--text-main)'
                     }`}
                   >
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: u.color }}
-                    />
+                    {unlocked ? (
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: u.color }}
+                      />
+                    ) : (
+                      <Lock className="w-3 h-3" />
+                    )}
                     U{u.number}
                   </button>
                 );
@@ -387,24 +408,32 @@ export default function App() {
             </div>
 
             {/* Winding Duolingo Path per Unit */}
-            {ALL_UNITS.map((unit) => {
+            {ALL_UNITS.map((unit, unitIdx) => {
               const UnitIcon = UNIT_ICONS[unit.iconName] || Compass;
               const unitProject = getProjectById(unit.projectId);
               const projectDone = unitProject && progress.completedProjects.includes(unitProject.id);
+              const unlocked = isUnitUnlocked(unitIdx);
 
               return (
                 <section id={unit.id} key={unit.id} className="space-y-6 scroll-mt-16">
                   {/* Unit Header Banner */}
                   <div
-                    className="rounded-3xl p-4 text-white flex items-center justify-between gap-3 shadow-md"
+                    className={`rounded-3xl p-4 text-white flex items-center justify-between gap-3 shadow-md transition ${
+                      !unlocked ? 'grayscale opacity-75' : ''
+                    }`}
                     style={{
-                      backgroundColor: unit.color,
-                      boxShadow: `0 5px 0 ${unit.shadowColor}`,
+                      backgroundColor: unlocked ? unit.color : '#64748b',
+                      boxShadow: `0 5px 0 ${unlocked ? unit.shadowColor : '#475569'}`,
                     }}
                   >
                     <div className="min-w-0">
-                      <div className="text-[11px] font-black uppercase tracking-wider opacity-90">
-                        Unit {unit.number}
+                      <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider opacity-90">
+                        <span>Unit {unit.number}</span>
+                        {!unlocked && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/25 text-[10px]">
+                            <Lock className="w-3 h-3" /> Selesaikan Unit {unit.number - 1}
+                          </span>
+                        )}
                       </div>
                       <h2 className="text-lg font-black leading-tight">{unit.title}</h2>
                       <p className="text-xs opacity-90 mt-0.5 line-clamp-2">{unit.description}</p>
@@ -426,7 +455,7 @@ export default function App() {
                     <div className="absolute top-6 bottom-12 left-1/2 -translate-x-1/2 w-1 border-l-4 border-dashed border-(--border-card) pointer-events-none" />
                     {unit.lessons.map((lesson, idx) => {
                       const done = progress.completedLessons.includes(lesson.id);
-                      const isCurrent = lesson.id === nextLessonId;
+                      const isCurrent = unlocked && lesson.id === nextLessonId;
                       const offset = idx % 2 === 0 ? -36 : 36;
 
                       return (
@@ -447,28 +476,36 @@ export default function App() {
                           )}
                           <button
                             onClick={() => {
+                              if (!unlocked) {
+                                showLockToast(unit.number);
+                                return;
+                              }
                               sound.playTap();
                               setActiveLesson({ lesson, color: unit.color });
                             }}
                             style={{
-                              backgroundColor: done ? '#ffc800' : unit.color,
-                              boxShadow: `0 6px 0 ${done ? '#d9a300' : unit.shadowColor}`,
+                              backgroundColor: !unlocked ? '#94a3b8' : done ? '#ffc800' : unit.color,
+                              boxShadow: `0 6px 0 ${!unlocked ? '#64748b' : done ? '#d9a300' : unit.shadowColor}`,
                             }}
-                            className="btn-3d w-18 h-18 rounded-full border-4 border-(--bg-app) flex items-center justify-center text-white relative"
+                            className={`btn-3d w-18 h-18 rounded-full border-4 border-(--bg-app) flex items-center justify-center text-white relative ${
+                              !unlocked ? 'opacity-65 cursor-not-allowed' : ''
+                            }`}
                             aria-label={lesson.title}
                           >
-                            {done ? (
+                            {!unlocked ? (
+                              <Lock className="w-6 h-6" />
+                            ) : done ? (
                               <Check className="w-8 h-8 stroke-[3]" />
                             ) : (
                               <UnitIcon className="w-7 h-7" />
                             )}
-                            {!done && (
+                            {unlocked && !done && (
                               <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-(--bg-card) text-(--text-main) border border-(--border-card) text-[10px] font-black shadow-xs">
                                 +{lesson.xpReward}
                               </span>
                             )}
                           </button>
-                          <span className="text-xs font-extrabold text-center max-w-36 leading-tight">
+                          <span className={`text-xs font-extrabold text-center max-w-36 leading-tight ${!unlocked ? 'text-(--text-muted)' : ''}`}>
                             {lesson.title}
                           </span>
                         </div>
@@ -477,25 +514,31 @@ export default function App() {
 
                     {/* Boss Coding Project Node */}
                     {unitProject && (
-                      <div className="flex flex-col items-center gap-1.5 pt-1">
+                      <div className="flex flex-col items-center gap-1.5 pt-1 relative z-10">
                         <button
                           onClick={() => {
+                            if (!unlocked) {
+                              showLockToast(unit.number);
+                              return;
+                            }
                             sound.playTap();
                             setActiveProject(unitProject);
                           }}
                           className={`btn-3d w-20 h-20 rounded-3xl border-4 border-(--bg-app) flex flex-col items-center justify-center text-white relative ${
-                            projectDone
+                            !unlocked
+                              ? 'bg-slate-400 shadow-[0_6px_0_#64748b] opacity-65 cursor-not-allowed'
+                              : projectDone
                               ? 'bg-amber-400 shadow-[0_6px_0_#d97706]'
                               : 'bg-slate-900 dark:bg-slate-800 shadow-[0_6px_0_#020617]'
                           }`}
                         >
-                          <Code2 className="w-7 h-7" />
+                          {!unlocked ? <Lock className="w-6 h-6" /> : <Code2 className="w-7 h-7" />}
                           <span className="text-[10px] font-black uppercase mt-0.5">Proyek</span>
-                          {projectDone && (
+                          {unlocked && projectDone && (
                             <Star className="w-4 h-4 fill-white absolute -top-2 -right-2 text-amber-500" />
                           )}
                         </button>
-                        <span className="text-xs font-black text-center max-w-44 text-(--laravel-red)">
+                        <span className={`text-xs font-black text-center max-w-44 ${unlocked ? 'text-(--laravel-red)' : 'text-(--text-muted)'}`}>
                           {unitProject.title}
                         </span>
                       </div>
@@ -690,6 +733,18 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {/* Lock Toast Notification */}
+      {lockNotice && (
+        <motion.div
+          initial={{ opacity: 0, transform: 'translateY(16px)' }}
+          animate={{ opacity: 1, transform: 'translateY(0px)' }}
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-sm w-[90%] rounded-2xl bg-slate-900 text-white px-4 py-3 text-xs font-extrabold shadow-xl flex items-center gap-2.5 border border-slate-700"
+        >
+          <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>{lockNotice}</span>
+        </motion.div>
+      )}
 
       {/* Modals */}
       <GuidebookModal unit={guidebookUnit} onClose={() => setGuidebookUnit(null)} />
