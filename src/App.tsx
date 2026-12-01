@@ -36,6 +36,8 @@ import {
 } from './data/curriculum';
 import type { CodingProject, Lesson, Unit, UserProgress } from './types/game';
 import { sound } from './lib/sound';
+import { CHARACTER_CARDS, getCardForLevel, type CharacterCardData } from './data/cards';
+import { CharacterCard } from './components/CharacterCard';
 import { Mascot } from './components/Mascot';
 import { GuidebookModal } from './components/GuidebookModal';
 import { LessonPlayer } from './components/LessonPlayer';
@@ -118,6 +120,7 @@ export default function App() {
   const [tipIdx, setTipIdx] = useState(0);
   const [mascotHappy, setMascotHappy] = useState(false);
   const [lockNotice, setLockNotice] = useState<string | null>(null);
+  const [previewCard, setPreviewCard] = useState<CharacterCardData | null>(null);
 
   const isUnitCompleted = (u: Unit) =>
     u.lessons.every((l) => progress.completedLessons.includes(l.id)) &&
@@ -619,6 +622,43 @@ export default function App() {
               )}
             </div>
 
+            {/* Koleksi Kartu Karakter */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-black text-base flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-500" />
+                  Koleksi Kartu Karakter ({Math.min(CHARACTER_CARDS.length, progress.completedLessons.length)}/{CHARACTER_CARDS.length})
+                </h2>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                {CHARACTER_CARDS.map((card, cIdx) => {
+                  const isUnlockedCard = cIdx < progress.completedLessons.length;
+                  if (!isUnlockedCard) {
+                    return (
+                      <div
+                        key={card.id}
+                        className="rounded-2xl border-2 border-dashed border-(--border-card) bg-(--bg-subtle) p-3 flex flex-col items-center justify-center gap-1.5 text-(--text-muted) min-h-28"
+                      >
+                        <Lock className="w-5 h-5 opacity-60" />
+                        <span className="text-[10px] font-black">Level {cIdx + 1}</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <CharacterCard
+                      key={card.id}
+                      card={card}
+                      compact
+                      onClick={() => {
+                        sound.playTap();
+                        setPreviewCard(card);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Checklist Dokumentasi Laravel 13 */}
             <div className="space-y-3">
               <h2 className="font-black text-base flex items-center gap-2">
@@ -714,10 +754,32 @@ export default function App() {
           lesson={activeLesson.lesson}
           unitColor={activeLesson.color}
           hearts={progress.hearts}
+          rewardCard={getCardForLevel(progress.completedLessons.length + 1)}
           onLoseHeart={handleLoseHeart}
           onComplete={handleCompleteLesson}
           onClose={() => setActiveLesson(null)}
         />
+      )}
+
+      {/* Full Card Preview Modal */}
+      {previewCard && (
+        <div
+          onClick={() => setPreviewCard(null)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs space-y-3">
+            <CharacterCard card={previewCard} />
+            <button
+              onClick={() => {
+                sound.playTap();
+                setPreviewCard(null);
+              }}
+              className="btn-3d w-full py-3 rounded-2xl bg-white text-slate-900 font-extrabold text-sm shadow-lg"
+            >
+              Tutup Kartu
+            </button>
+          </div>
+        </div>
       )}
 
       {activeProject && (

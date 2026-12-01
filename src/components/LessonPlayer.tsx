@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Heart, Flame, CheckCircle2, XCircle, Sparkles, BookMarked } from 'lucide-react';
 import type { Lesson, QuizQuestion } from '../types/game';
 import { sound } from '../lib/sound';
+import type { CharacterCardData } from '../data/cards';
+import { CharacterCard } from './CharacterCard';
 import { Mascot } from './Mascot';
 import { ConfettiBurst } from './ConfettiBurst';
 
@@ -18,6 +20,7 @@ interface LessonPlayerProps {
   lesson: Lesson;
   unitColor: string;
   hearts: number;
+  rewardCard?: CharacterCardData;
   onLoseHeart: () => void;
   onComplete: (xpEarned: number) => void;
   onClose: () => void;
@@ -41,6 +44,7 @@ export function LessonPlayer({
   lesson,
   unitColor,
   hearts,
+  rewardCard,
   onLoseHeart,
   onComplete,
   onClose,
@@ -188,6 +192,16 @@ export function LessonPlayer({
                 <div className="text-2xl font-black text-emerald-500 mt-0.5">{accuracy}%</div>
               </div>
             </div>
+
+            {/* Collectible Character Card Reward */}
+            {rewardCard && (
+              <div className="space-y-2.5 pt-1">
+                <div className="text-center text-xs font-black uppercase tracking-wider text-(--laravel-red)">
+                  🎉 Kamu Mendapatkan Kartu Karakter!
+                </div>
+                <CharacterCard card={rewardCard} />
+              </div>
+            )}
 
             {/* Pembahasan Tiap Soal */}
             <div className="space-y-3">
