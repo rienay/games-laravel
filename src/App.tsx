@@ -84,6 +84,7 @@ const UNIT_ICONS: Record<string, typeof Compass> = {
   Zap,
   Package,
   Rocket,
+  GraduationCap,
 };
 
 interface BeforeInstallPromptEvent extends Event {
@@ -263,7 +264,7 @@ export default function App() {
                 </div>
                 <div className="text-[11px] font-bold text-(--text-muted) flex justify-between">
                   <span>Target Harian: {progress.dailyXp}/{progress.dailyGoal} XP</span>
-                  <span>10 Unit • {totalLessons} Materi • 10 Proyek</span>
+                  <span>{ALL_UNITS.length} Unit • {totalLessons} Materi • {ALL_PROJECTS.length} Proyek</span>
                 </div>
               </div>
             </div>

@@ -106,20 +106,42 @@ export function runLaravelSandbox(code: string, project: CodingProject): Sandbox
       htmlOutput = rendered.trim();
     }
 
-    // 2. Service Container Simulation
+    // 2. Service Container & OOP Gateway Simulation
     if (trimmed.includes('$app->singleton') || trimmed.includes('$app->bind')) {
-      const channelMatch = trimmed.match(/new\s+NotificationService\(['"]([^'"]+)['"]\)/);
-      const channel = channelMatch ? channelMatch[1] : 'Email';
-      const msgMatch = trimmed.match(/->send\(['"]([^'"]+)['"]\)/);
-      const msg = msgMatch ? msgMatch[1] : 'Hello';
-      logs.push(`[Container] Registered singleton 'notifier' -> NotificationService('${channel}')`);
-      if (trimmed.includes('$app->make')) {
-        logs.push(`[Container] Resolved 'notifier' and sent: "${msg}"`);
+      if (trimmed.includes('QrisGateway')) {
+        logs.push("[OOP] Defined interface PaymentGateway → implemented by QrisGateway('QRIS-TA')");
+        logs.push("[Container] Resolved 'gateway' singleton and executed pay(150000)");
         responseObj = {
-          channel,
-          status: `Terkirim ke ${channel}: "${msg}"`,
+          method: 'QRIS-TA',
+          receipt: 'Paid Rp150000 via QRIS-TA',
         };
+      } else {
+        const channelMatch = trimmed.match(/new\s+NotificationService\(['"]([^'"]+)['"]\)/);
+        const channel = channelMatch ? channelMatch[1] : 'Email';
+        const msgMatch = trimmed.match(/->send\(['"]([^'"]+)['"]\)/);
+        const msg = msgMatch ? msgMatch[1] : 'Hello';
+        logs.push(`[Container] Registered singleton 'notifier' -> NotificationService('${channel}')`);
+        if (trimmed.includes('$app->make')) {
+          logs.push(`[Container] Resolved 'notifier' and sent: "${msg}"`);
+          responseObj = {
+            channel,
+            status: `Terkirim ke ${channel}: "${msg}"`,
+          };
+        }
       }
+    }
+
+    // 2b. Spatie Permission + DomPDF Simulation
+    if (trimmed.includes('assignRole') && trimmed.includes('Pdf::loadView')) {
+      logs.push("[Spatie] Assigned role 'admin' to user mhs@kampus.ac.id");
+      logs.push("[Spatie] hasRole('admin') → true");
+      logs.push("[DomPDF] Rendered view 'pdf.laporan' → laporan-ta.pdf");
+      statusCode = 200;
+      responseObj = {
+        role: 'admin',
+        file: 'laporan-ta.pdf',
+        status: 'PDF Ready',
+      };
     }
 
     // 3. Route::get Simulation
