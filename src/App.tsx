@@ -10,7 +10,6 @@ import {
   Sun,
   BookOpen,
   Code2,
-  Trophy,
   User,
   GraduationCap,
   Check,
@@ -94,7 +93,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(loadProgress);
-  const [tab, setTab] = useState<'learn' | 'projects' | 'league' | 'profile'>('learn');
+  const [tab, setTab] = useState<'learn' | 'projects' | 'profile'>('learn');
   const [muted, setMuted] = useState<boolean>(() => sound.isMuted());
   const [guidebookUnit, setGuidebookUnit] = useState<Unit | null>(null);
   const [activeLesson, setActiveLesson] = useState<{ lesson: Lesson; color: string } | null>(null);
@@ -172,19 +171,6 @@ export default function App() {
         : [...prev.completedProjects, projectId],
     }));
   };
-
-  const leaguePlayers = useMemo(() => {
-    const bots = [
-      { name: 'Raka (Laravel Artisan)', xp: 520, avatar: '🚀' },
-      { name: 'Sinta (Eloquent Pro)', xp: 410, avatar: '🦉' },
-      { name: 'Dimas (Blade Master)', xp: 290, avatar: '⚡' },
-      { name: 'Nadia (Sanctum Dev)', xp: 185, avatar: '🛡️' },
-      { name: 'Bagas (Junior Artisan)', xp: 90, avatar: '💻' },
-    ];
-    return [...bots, { name: 'Kamu (Pejuang TA)', xp: progress.xp, avatar: '🎓', isUser: true }].sort(
-      (a, b) => b.xp - a.xp
-    );
-  }, [progress.xp]);
 
   const filteredProjects = useMemo(() => {
     if (projectFilter === 'Semua') return ALL_PROJECTS;
@@ -462,38 +448,6 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'league' && (
-          <div className="space-y-5">
-            <div className="rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 p-5 text-white text-center space-y-1 shadow-md">
-              <Trophy className="w-10 h-10 mx-auto" />
-              <h1 className="text-xl font-black">Liga Artisan Emas</h1>
-              <p className="text-xs opacity-90">
-                Kumpulkan XP dari pelajaran & proyek ngoding untuk naik peringkat!
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-(--border-card) bg-(--bg-card) divide-y divide-(--border-card) overflow-hidden">
-              {leaguePlayers.map((p, idx) => (
-                <div
-                  key={p.name}
-                  className={`px-4 py-3.5 flex items-center justify-between ${
-                    'isUser' in p && p.isUser ? 'bg-sky-500/10' : ''
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 text-center font-black text-sm text-(--text-muted)">
-                      {idx + 1}
-                    </span>
-                    <span className="text-xl">{p.avatar}</span>
-                    <span className="font-extrabold text-sm">{p.name}</span>
-                  </div>
-                  <span className="font-black text-sm text-amber-500">{p.xp} XP</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
         {tab === 'profile' && (
           <div className="space-y-5">
             <div className="rounded-3xl border border-(--border-card) bg-(--bg-card) p-5 flex items-center gap-4">
@@ -578,12 +532,11 @@ export default function App() {
 
       {/* Bottom Mobile Navigation */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-(--bg-app)/95 backdrop-blur-md border-t border-(--border-card) pb-[env(safe-area-inset-bottom,0px)]">
-        <div className="max-w-2xl mx-auto grid grid-cols-4 py-1.5">
+        <div className="max-w-2xl mx-auto grid grid-cols-3 py-1.5">
           {(
             [
               { id: 'learn', label: 'Belajar', icon: BookOpen },
               { id: 'projects', label: 'Proyek', icon: Code2 },
-              { id: 'league', label: 'Peringkat', icon: Trophy },
               { id: 'profile', label: 'Profil & TA', icon: User },
             ] as const
           ).map((item) => {
